@@ -1,0 +1,12 @@
+.gradle
+build
+out
+.idea
+*.iml
+
+.env
+.git
+.gitignore
+
+Video
+temp_frames

@@ -1,0 +1,24 @@
+services:
+  livsi-app:
+    container_name: livsi-app
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    ports:
+      - "8080:8080"
+
+    env_file:
+      - .env
+
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/gcp_tts_key
+
+    secrets:
+      - gcp_tts_key
+
+
+secrets:
+  gcp_tts_key:
+    file: "${GCP_TTS_KEY_PATH}"
