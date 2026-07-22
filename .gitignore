@@ -52,3 +52,22 @@ application-*.yaml
 
 ### VS Code ###
 .vscode/
+
+### Claude Code / Harness ###
+.claude/evidence/*
+!.claude/evidence/.gitkeep
+
+.claude/local-secrets.json
+.claude/settings.json
+.claude/settings.local.json
+
+implementation_plan.md
+walkthrough.md
+
+*.log
+*.tmp
+*.temp
+*.bak
+
+api-test-output/
+test-output/
