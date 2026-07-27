@@ -1,5 +1,6 @@
 services:
   livsi-app:
+    image: livsi-app
     container_name: livsi-app
     build:
       context: .
