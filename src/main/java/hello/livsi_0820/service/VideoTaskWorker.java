@@ -31,10 +31,14 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 @Slf4j
 @Component
@@ -66,8 +70,11 @@ public class VideoTaskWorker {
     @Async("videoProcessingExecutor")
     @Transactional
     public void analyze(String jobId, File tempFile,  Video videoInfo,String sigunguEnglish, String voicePack) {
+        File jobDir = null;
         try {
             log.info("Job ID [{}] - 실제 비동기 작업 시작...", jobId);
+            jobDir = new File("temp_jobs", jobId);
+            jobDir.mkdirs();
             // 1. Gemini 서버에 임시 업로드
             Client client = Client.builder().apiKey(GEMINI_API_KEY).build();
             String fileId = uploadFile(tempFile, client);
@@ -153,7 +160,7 @@ public class VideoTaskWorker {
             }
 
             // 5.생성된 최종 영상 파일을 S3에 업로드
-            File finalVideoFile = videoGenerationService.generateMultiSceneVideo(sigunguEnglish, voicePack, sceneDataList);
+            File finalVideoFile = videoGenerationService.generateMultiSceneVideo(jobDir, sigunguEnglish, voicePack, sceneDataList);
 
 
             String fileName = "videos/" + jobId + ".mp4";
@@ -211,10 +218,25 @@ public class VideoTaskWorker {
             // (선택) job에 에러 메시지를 저장하는 필드가 있다면 여기에 저장
             jobRepository.save(job);
         } finally {
-            // 7. 임시 파일 삭제
+            // 7. 임시 파일 및 작업 디렉토리 삭제
             if (tempFile != null && tempFile.exists()) {
                 tempFile.delete();
             }
+            if (jobDir != null && jobDir.exists()) {
+                try {
+                    deleteDirectory(jobDir);
+                } catch (IOException e) {
+                    log.error("Job ID [{}] - 작업 디렉토리 삭제 실패: {}", jobId, jobDir.getAbsolutePath(), e);
+                }
+            }
+        }
+    }
+
+    private void deleteDirectory(File dir) throws IOException {
+        try (Stream<Path> walk = Files.walk(dir.toPath())) {
+            walk.sorted(Comparator.reverseOrder())
+                    .map(Path::toFile)
+                    .forEach(File::delete);
         }
     }
 

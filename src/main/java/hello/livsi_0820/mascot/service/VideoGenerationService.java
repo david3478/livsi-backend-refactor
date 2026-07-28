@@ -7,11 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 
 @Service
@@ -35,40 +31,32 @@ public class VideoGenerationService {
     /**
      * 여러 장면을 받아 각각 영상을 생성하고 최종적으로 하나로 합치는 메소드
      */
-    public File generateMultiSceneVideo(String sigunguEnglish, String voicepack, List<SceneData> scenes) throws Exception {
+    public File generateMultiSceneVideo(File jobDir, String sigunguEnglish, String voicepack, List<SceneData> scenes) throws Exception {
         List<String> generatedSceneVideoPaths = new ArrayList<>();
-
-        // 임시 폴더 생성
-        File tempDir = new File("temp_scenes");
-        if (!tempDir.exists()) tempDir.mkdirs();
 
         for (int i = 0; i < scenes.size(); i++) {
             SceneData scene = scenes.get(i);
-            System.out.println("Processing Scene " + (i + 1) + "/" + scenes.size() + ": " + scene.getText());
 
             // 각 장면별로 고유한 출력 파일 경로 지정
-            String sceneVideoPath = new File(tempDir, "scene_" + i + ".mp4").getAbsolutePath();
+            String sceneVideoPath = new File(jobDir, "scene_" + i + ".mp4").getAbsolutePath();
 
             // 각 장면을 개별 영상으로 생성
-            generateSingleSceneVideo(sigunguEnglish, scene.getText(), voicepack, scene.getBGVN(), sceneVideoPath);
+            generateSingleSceneVideo(jobDir, i, sigunguEnglish, scene.getText(), voicepack, scene.getBGVN(), sceneVideoPath);
 
             generatedSceneVideoPaths.add(sceneVideoPath);
         }
 
         // 생성된 개별 영상들을 하나로 합침
-        String finalVideoPath = "Video/final_merged_video.mp4";
+        String finalVideoPath = new File(jobDir, "final_merged_video.mp4").getAbsolutePath();
         videoConcatService.concatVideos(generatedSceneVideoPaths, finalVideoPath);
-
-        // 임시 파일 및 폴더 삭제
-        clearDirectory(tempDir);
-        tempDir.delete();
 
         return new File(finalVideoPath);
     }
 
-    public void generateSingleSceneVideo(String sigunguEnglish, String text, String voicepack, String BGVN, String finalVideoPath) throws Exception {
+    public void generateSingleSceneVideo(File jobDir, int sceneIndex, String sigunguEnglish, String text, String voicepack, String BGVN, String sceneVideoPath) throws Exception {
+        System.out.println("Processing Scene " + (sceneIndex + 1) + ": " + text);
         // 1. TTS로 오디오와 대략적인 텍스트 세그먼트 생성
-        TtsResult ttsResult = ttsService.generateTts(text, voicepack);
+        TtsResult ttsResult = ttsService.generateTts(text, voicepack, jobDir);
         File wavFile = ttsResult.getAudioFile();
         List<SpeechSegment> textSegments = ttsResult.getSegments();
 
@@ -79,20 +67,20 @@ public class VideoGenerationService {
         // 3. 자막을 위한 세그먼트 정렬 (오직 텍스트와 전체 시간 기준)
         List<SpeechSegment> finalSegmentsForSubtitles = alignSegments(textSegments, totalDuration);
 
-        // 4. 애니메이션 프레임 생성: 고유한 임시 폴더 사용
-        String framesFolder = "temp_frames"; // <<< 이렇게 고정된 이름으로 변경
+        // 4. 애니메이션 프레임 생성: jobDir 내 격리된 폴더 사용
+        String framesFolder = new File(jobDir, "frames").getAbsolutePath();
         frameGeneratorService.generateFrames(audioSegments, totalDuration, sigunguEnglish, framesFolder);
 
         // 5. 프레임 + 음성 병합 (임시 파일)
-        String mergedVideoPath = "Animation/mascot_temp.mp4";
+        String mergedVideoPath = new File(jobDir, "mascot_temp.mp4").getAbsolutePath();
         videoMergeService.mergeFramesWithAudio(framesFolder, wavFile.getAbsolutePath(), mergedVideoPath);
 
         // 6. 배경 영상과 합성 (임시 파일)
-        String animationVideoPath = "Video/animationWithBGV_temp.mp4";
+        String animationVideoPath = new File(jobDir, "animationWithBGV_temp.mp4").getAbsolutePath();
         chromakeyMergeService.mergeAnimationWithBakcgroundVideo(BGVN, mergedVideoPath, animationVideoPath);
 
         // 7. 자막 추가: 최종 결과물 (이것이 한 장면의 완성본)
-        subtitleService.addSubtitles(animationVideoPath, finalSegmentsForSubtitles, finalVideoPath);
+        subtitleService.addSubtitles(animationVideoPath, finalSegmentsForSubtitles, sceneVideoPath);
 
         // 생성 과정에서 사용된 임시 파일들 삭제
         new File(mergedVideoPath).delete();
@@ -142,15 +130,6 @@ public class VideoGenerationService {
         }
 
         return finalSegments;
-    }
-
-    private void clearDirectory (File dir) throws IOException {
-        if (dir.exists() && dir.isDirectory()) {
-            Files.walk(dir.toPath())
-                    .sorted(Comparator.reverseOrder())
-                    .map(Path::toFile)
-                    .forEach(File::delete);
-        }
     }
 
 }

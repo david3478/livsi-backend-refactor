@@ -11,7 +11,7 @@ import java.util.List;
 
 @Service
 public class TtsService {
-    public TtsResult generateTts(String text, String voiceName) throws Exception {
+    public TtsResult generateTts(String text, String voiceName, File jobDir) throws Exception {
         try (TextToSpeechClient client = TextToSpeechClient.create()) {
             SynthesisInput input = SynthesisInput.newBuilder().setText(text).build();
 
@@ -35,7 +35,7 @@ public class TtsService {
 
             SynthesizeSpeechResponse response = client.synthesizeSpeech(input, voice, audioConfig);
 
-            File audioDir = new File("Audio");
+            File audioDir = new File(jobDir, "audio");
             if (!audioDir.exists()) {
                 boolean created = audioDir.mkdirs();
                 if (!created) {
