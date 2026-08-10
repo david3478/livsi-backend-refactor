@@ -57,7 +57,7 @@ feat/video-export-api
 - `README.md`
 - `.env.example`
 - `Dockerfile`
-- `docker-compose.yml`
+- `../../compose.local.yml`
 - 기존 테스트 디렉터리
 - `.claude/skills/local-dev/SKILL.md`
 

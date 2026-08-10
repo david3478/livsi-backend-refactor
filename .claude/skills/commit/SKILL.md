@@ -150,7 +150,7 @@ Issue를 닫는 문구가 필요한 경우에는 PR 본문에서 `Closes #12`를
 - `build.gradle`
 - `settings.gradle`
 - `Dockerfile`
-- `docker-compose.yml`
+- `../../../compose.local.yml`
 - `.github/**`
 - `.claude/commands/**`
 - `.claude/skills/**`
