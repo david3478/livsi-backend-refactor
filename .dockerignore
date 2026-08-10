@@ -10,3 +10,7 @@ out
 
 Video
 temp_frames
+
+gcp-*.json
+*service-account*.json
+google-credentials*.json

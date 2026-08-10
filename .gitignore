@@ -35,14 +35,6 @@ out/
 !**/src/main/**/out/
 !**/src/test/**/out/
 
-# Application Properties
-application.properties
-application.yml
-application.yaml
-application-*.properties
-application-*.yml
-application-*.yaml
-
 ### NetBeans ###
 /nbproject/private/
 /nbbuild/
