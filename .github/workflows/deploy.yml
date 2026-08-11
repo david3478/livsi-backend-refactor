@@ -33,6 +33,7 @@ jobs:
           docker build \
             --platform linux/amd64 \
             -t livsi-app:ci \
+            .
 
   deploy:
     if: github.event_name == 'push'
