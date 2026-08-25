@@ -75,3 +75,13 @@ gemini:
     - scenes 배열만 보고도 30초 내외의 쇼츠 영상 구성이 가능해야 해.
     - 응답은 설명 없이 JSON만 반환해줘.
   key: ${GEMINI_API_KEY}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+
+  endpoint:
+    health:
+      show-details: never
